@@ -97,8 +97,35 @@ FROM ProductSales
 WHERE RankInCategory <= 5
 ORDER BY Category, RankInCategory;
 
+-- Query 6: Product Sales Share by Category
+WITH cte AS (
+SELECT 
+	EnglishProductCategoryName,
+	EnglishProductName,
+	SUM(salesamount) AS totalsales
+FROM 
+    DimProduct dp
+    JOIN FactInternetSales fis 
+    ON dp.ProductKey = fis.ProductKey
+    JOIN DimProductSubcategory dps
+    ON dp.ProductSubcategoryKey = dps.ProductSubcategoryKey
+    JOIN DimProductCategory dpc
+    ON dps.ProductCategoryKey = dpc.ProductCategoryKey
+GROUP BY EnglishProductCategoryName,EnglishProductName 
+)
+SELECT
+    EnglishProductCategoryName,
+    EnglishProductName,
+    TotalSales,
+    CAST (TotalSales * 100.0 /
+    SUM(TotalSales) OVER (PARTITION BY EnglishProductCategoryName)
+    AS DECIMAL(10,2)) AS SharePercent
+FROM cte
+ORDER BY
+    EnglishProductCategoryName,
+    SharePercent DESC;
 
--- Query 6: Best Sales Month Each Year (Using Subquery)
+-- Query 7: Best Sales Month Each Year (Using Subquery)
 SELECT
     CalendarYear,
     EnglishMonthName AS BestMonth,
